@@ -426,7 +426,7 @@
         tx.set(ref, JSON.parse(JSON.stringify({ v: 1, ...m, updatedAt: Date.now() })));
         return m;
       });
-      Object.assign(S, merged);
+      Object.assign(S, Merge.merge(S, merged)); // merge again: keeps anything tapped while the transaction was in flight
       S.sync.last = Date.now(); save(true); setMsg('Synced.');
       if ($('#syncLast')) $('#syncLast').textContent = lastText();
       if (before !== sig() && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); // another device changed something
@@ -543,6 +543,8 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
   render();
   window.addEventListener('online', sync);
+  // ponytail: "today" is fixed at load, so an app left open past midnight reloads on return instead of logging onto yesterday
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().toDateString() !== now.toDateString()) location.reload(); });
   if (location.search.includes('signin=1')) { // opened from the emailed link
     ui.tab = 'more'; ui.syncOpen = true; render();
     loadFb().then(async (f) => {
